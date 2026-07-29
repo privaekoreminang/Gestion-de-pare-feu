@@ -1,13 +1,12 @@
 # 🔥 FortiGate Manager
 
-**Application web de gestion et de supervision des performances d'un pare-feu FortiGate**, développée en Python/Flask. Projet de soutenance (DTS) réalisé dans le cadre de la Licence Professionnelle Réseaux et Systèmes Numériques à l'INPTIC (Libreville, Gabon).
+**Application web de gestion et de supervision des performances d'un pare-feu FortiGate**, développée en Python/Flask. 
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?style=flat&logo=flask&logoColor=white)
 ![FortiOS](https://img.shields.io/badge/FortiOS-7.0.9-EE3124?style=flat&logo=fortinet&logoColor=white)
 ![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=flat&logo=chartdotjs&logoColor=white)
 ![GNS3](https://img.shields.io/badge/GNS3-Simulation-1E9DE3?style=flat&logo=gns3&logoColor=white)
-![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat)
 
 ---
 
