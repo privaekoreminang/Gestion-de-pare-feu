@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Sessions — FortiGate Manager{% endblock %}
+{% block page_title %}🌐 Sessions actives{% endblock %}
+
+{% block content %}
+
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">🌐</div>
+        <div class="card-title">Total sessions</div>
+        <div class="card-value" id="total-sessions">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">⚡</div>
+        <div class="card-title">Setup rate</div>
+        <div class="card-value" id="setup-rate">--<span class="card-unit">/s</span></div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🔢</div>
+        <div class="card-title">Compteur live</div>
+        <div class="card-value" id="compteur-live">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🎯</div>
+        <div class="card-title">Sessions matchées</div>
+        <div class="card-value" id="matched">--</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-card">
+        <h3>📈 Évolution des sessions (temps réel)</h3>
+        <canvas id="chart-sessions-live" height="120"></canvas>
+    </div>
+    <div class="chart-card">
+        <h3>📊 Trafic par politique (MB)</h3>
+        <canvas id="chart-politique" height="120"></canvas>
+    </div>
+</div>
+
+<div class="table-card">
+    <h3>📋 Stats par politique firewall</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Policy ID</th>
+                <th>Sessions actives</th>
+                <th>Trafic (MB)</th>
+                <th>Paquets</th>
+                <th>Trafic (bytes)</th>
+            </tr>
+        </thead>
+        <tbody id="politique-table"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MAX_POINTS = 20;
+let sessionHist  = Array(MAX_POINTS).fill(0);
+let labels       = Array(MAX_POINTS).fill('');
+let chartLive, chartPolitique;
+
+async function updateSessions() {
+    const heure = new Date().toLocaleTimeString('fr-FR');
+
+    // Résumé sessions
+    const res1  = await fetch('/api/sessions');
+    const data1 = await res1.json();
+    document.getElementById('total-sessions').textContent = data1.total || '--';
+    document.getElementById('setup-rate').innerHTML =
+        `${data1.setup_rate || 0}<span class="card-unit">/s</span>`;
+    document.getElementById('matched').textContent = data1.matched || '--';
+
+    // Compteur live
+    const res2  = await fetch('/api/sessions/compteur');
+    const data2 = await res2.json();
+    const compteur = data2.compteur || 0;
+    document.getElementById('compteur-live').textContent = compteur;
+
+    // Graphique live
+    sessionHist.push(compteur); sessionHist.shift();
+    labels.push(heure); labels.shift();
+
+    if (!chartLive) {
+        chartLive = new Chart(document.getElementById('chart-sessions-live').getContext('2d'), {
+            type: 'line',
+            data: { labels: [...labels], datasets: [{
+                label: 'Sessions', data: [...sessionHist],
+                borderColor: '#00ff88', backgroundColor: 'rgba(0,255,136,0.1)',
+                tension: 0.4, fill: true, pointRadius: 0
+            }]},
+            options: { responsive: true, animation: false,
+                scales: { y: { min: 0, grid: { color: '#2a2d3e' }, ticks: { color: '#666' }},
+                          x: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }}},
+                plugins: { legend: { labels: { color: '#999' }}}}
+        });
+    } else {
+        chartLive.data.labels = [...labels];
+        chartLive.data.datasets[0].data = [...sessionHist];
+        chartLive.update();
+    }
+
+    // Stats par politique
+    const res3  = await fetch('/api/logs/stats');
+    const data3 = await res3.json();
+    const tbody  = document.getElementById('politique-table');
+    tbody.innerHTML = '';
+
+    data3.forEach(p => {
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>Policy ${p.policy_id}</strong></td>
+                <td>${p.sessions}</td>
+                <td>${p.bytes_mb} MB</td>
+                <td>${p.packets}</td>
+                <td>${p.bytes.toLocaleString()} B</td>
+            </tr>`;
+    });
+
+    // Graphique politiques
+    const labels3 = data3.map(p => `Policy ${p.policy_id}`);
+    const vals3   = data3.map(p => p.bytes_mb);
+
+    if (!chartPolitique) {
+        chartPolitique = new Chart(document.getElementById('chart-politique').getContext('2d'), {
+            type: 'bar',
+            data: { labels: labels3, datasets: [{
+                label: 'MB', data: vals3,
+                backgroundColor: 'rgba(255,107,53,0.6)',
+                borderColor: '#ff6b35', borderWidth: 1
+            }]},
+            options: { responsive: true,
+                scales: { y: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }},
+                          x: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }}},
+                plugins: { legend: { labels: { color: '#999' }}}}
+        });
+    } else {
+        chartPolitique.data.labels = labels3;
+        chartPolitique.data.datasets[0].data = vals3;
+        chartPolitique.update();
+    }
+}
+
+function updateHeure() {
+    const el = document.getElementById('last-update');
+    if (el) el.textContent = new Date().toLocaleTimeString('fr-FR');
+}
+setInterval(updateHeure, 1000);
+updateHeure();
+
+updateSessions();
+setInterval(updateSessions, 5000);
+</script>
+{% endblock %}

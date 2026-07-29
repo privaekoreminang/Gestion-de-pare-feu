@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Interfaces — FortiGate Manager{% endblock %}
+{% block page_title %}🔌 Interfaces réseau{% endblock %}
+
+{% block content %}
+
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">🟢</div>
+        <div class="card-title">Interfaces UP</div>
+        <div class="card-value" id="count-up">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🔴</div>
+        <div class="card-title">Interfaces DOWN</div>
+        <div class="card-value" id="count-down">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">📡</div>
+        <div class="card-title">VLANs actifs</div>
+        <div class="card-value" id="count-vlan">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">📥</div>
+        <div class="card-title">Total RX</div>
+        <div class="card-value" id="total-rx" style="font-size:1.3rem">--</div>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-card">
+        <h3>📊 Trafic RX par interface active</h3>
+        <canvas id="chart-rx" height="140"></canvas>
+    </div>
+    <div class="chart-card">
+        <h3>📊 Trafic TX par interface active</h3>
+        <canvas id="chart-tx" height="140"></canvas>
+    </div>
+</div>
+
+<div class="table-card">
+    <h3>🔌 Détail des interfaces</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>IP</th>
+                <th>Masque</th>
+                <th>Type</th>
+                <th>VLAN</th>
+                <th>Statut</th>
+                <th>Vitesse</th>
+                <th>RX</th>
+                <th>TX</th>
+            </tr>
+        </thead>
+        <tbody id="interfaces-table"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function formatBytes(bytes) {
+    if (bytes >= 1073741824) return (bytes/1073741824).toFixed(2) + ' GB';
+    if (bytes >= 1048576)    return (bytes/1048576).toFixed(1) + ' MB';
+    if (bytes >= 1024)       return (bytes/1024).toFixed(1) + ' KB';
+    return bytes + ' B';
+}
+
+let chartRx, chartTx;
+
+async function updateInterfaces() {
+    const res  = await fetch('/api/interfaces');
+    const data = await res.json();
+
+    let upCount = 0, downCount = 0, vlanCount = 0, totalRx = 0;
+    const tbody = document.getElementById('interfaces-table');
+    tbody.innerHTML = '';
+
+    // Filtrer interfaces actives pour graphiques
+    const actives = data.filter(i => i.statut === 'UP' && (i.rx_bytes > 0 || i.tx_bytes > 0));
+
+    data.forEach(iface => {
+        if (iface.statut === 'UP') upCount++;
+        else downCount++;
+        if (iface.type === 'vlan') vlanCount++;
+        totalRx += iface.rx_bytes;
+
+        const vlan   = iface.vlan_id ? iface.vlan_id : '--';
+        const statut = iface.statut === 'UP'
+            ? '<span class="badge-up">● UP</span>'
+            : '<span class="badge-down">● DOWN</span>';
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${iface.nom}</strong></td>
+                <td>${iface.ip}</td>
+                <td>${iface.masque}</td>
+                <td>${iface.type}</td>
+                <td>${vlan}</td>
+                <td>${statut}</td>
+                <td>${iface.vitesse ? iface.vitesse + ' Mbps' : '--'}</td>
+                <td>${formatBytes(iface.rx_bytes)}</td>
+                <td>${formatBytes(iface.tx_bytes)}</td>
+            </tr>`;
+    });
+
+    document.getElementById('count-up').textContent   = upCount;
+    document.getElementById('count-down').textContent  = downCount;
+    document.getElementById('count-vlan').textContent  = vlanCount;
+    document.getElementById('total-rx').textContent    = formatBytes(totalRx);
+
+    // Graphiques barres
+    const noms = actives.map(i => i.nom);
+    const rxVals = actives.map(i => i.rx_bytes);
+    const txVals = actives.map(i => i.tx_bytes);
+
+    if (!chartRx) {
+        chartRx = new Chart(document.getElementById('chart-rx').getContext('2d'), {
+            type: 'bar',
+            data: { labels: noms, datasets: [{ label: 'RX (bytes)', data: rxVals,
+                backgroundColor: 'rgba(0,180,216,0.6)', borderColor: '#00b4d8', borderWidth: 1 }] },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#999' }}},
+                scales: { y: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }},
+                          x: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }}}}
+        });
+        chartTx = new Chart(document.getElementById('chart-tx').getContext('2d'), {
+            type: 'bar',
+            data: { labels: noms, datasets: [{ label: 'TX (bytes)', data: txVals,
+                backgroundColor: 'rgba(255,107,53,0.6)', borderColor: '#ff6b35', borderWidth: 1 }] },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#999' }}},
+                scales: { y: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }},
+                          x: { grid: { color: '#2a2d3e' }, ticks: { color: '#666' }}}}
+        });
+    } else {
+        chartRx.data.labels = noms;
+        chartRx.data.datasets[0].data = rxVals;
+        chartRx.update();
+        chartTx.data.labels = noms;
+        chartTx.data.datasets[0].data = txVals;
+        chartTx.update();
+    }
+}
+
+updateInterfaces();
+setInterval(updateInterfaces, 5000);
+</script>
+{% endblock %}

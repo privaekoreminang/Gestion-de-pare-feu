@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Firewall — FortiGate Manager{% endblock %}
+{% block page_title %}🛡️ Règles Firewall{% endblock %}
+
+{% block content %}
+
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">✅</div>
+        <div class="card-title">Règles ALLOW</div>
+        <div class="card-value" id="count-allow">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">❌</div>
+        <div class="card-title">Règles DENY</div>
+        <div class="card-value" id="count-deny">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🔄</div>
+        <div class="card-title">NAT activé</div>
+        <div class="card-value" id="count-nat">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">📋</div>
+        <div class="card-title">Total règles</div>
+        <div class="card-value" id="count-total">--</div>
+    </div>
+</div>
+
+<!-- Formulaire nouvelle règle -->
+<div class="table-card" id="form-nouvelle-regle" style="display:none;">
+    <h3>➕ Nouvelle règle firewall</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin-top:1rem;">
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Nom de la règle *</label>
+            <input id="f-nom" type="text" placeholder="ex: VLAN10 vers Internet"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Interface source *</label>
+            <input id="f-src-intf" type="text" placeholder="ex: Vlan10"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Interface destination *</label>
+            <input id="f-dst-intf" type="text" placeholder="ex: port1"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Adresse source</label>
+            <input id="f-src-addr" type="text" placeholder="all"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Adresse destination</label>
+            <input id="f-dst-addr" type="text" placeholder="all"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Service</label>
+            <input id="f-service" type="text" placeholder="ALL"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Action</label>
+            <select id="f-action" style="width:100%; padding:8px; background:#0f1117;
+                border:1px solid #2a2d3e; border-radius:6px; color:#fff; margin-top:4px;">
+                <option value="accept">✅ ALLOW</option>
+                <option value="deny">❌ DENY</option>
+            </select>
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">NAT</label>
+            <select id="f-nat" style="width:100%; padding:8px; background:#0f1117;
+                border:1px solid #2a2d3e; border-radius:6px; color:#fff; margin-top:4px;">
+                <option value="enable">✅ Activé</option>
+                <option value="disable">❌ Désactivé</option>
+            </select>
+        </div>
+    </div>
+    <div style="margin-top:1rem; display:flex; gap:8px;">
+        <button onclick="soumettreRegle()" style="background:#00ff88; color:#000;
+            border:none; padding:8px 20px; border-radius:6px; cursor:pointer; font-weight:600;">
+            ✅ Créer la règle
+        </button>
+        <button onclick="toggleFormRegle()" style="background:#2a2d3e; color:#fff;
+            border:none; padding:8px 20px; border-radius:6px; cursor:pointer;">
+            Annuler
+        </button>
+    </div>
+    <div id="regle-message" style="margin-top:8px; font-size:0.85rem;"></div>
+</div>
+
+<!-- Tableau des règles -->
+<div class="table-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3>📋 Politiques configurées</h3>
+        <button onclick="toggleFormRegle()" style="background:#ff6b35; color:#fff;
+            border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:0.85rem;">
+            ➕ Nouvelle règle
+        </button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Src intf</th>
+                <th>Dst intf</th>
+                <th>Action</th>
+                <th>NAT</th>
+                <th>Statut</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="firewall-table"></tbody>
+    </table>
+</div>
+
+<!-- Formulaire nouvelle sous-interface -->
+<div class="table-card" id="form-nouvelle-interface" style="display:none;">
+    <h3>➕ Nouvelle sous-interface VLAN</h3>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-top:1rem;">
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Nom *</label>
+            <input id="i-nom" type="text" placeholder="ex: Vlan40"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Interface parent *</label>
+            <input id="i-parent" type="text" placeholder="ex: port2"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">VLAN ID *</label>
+            <input id="i-vlan" type="number" placeholder="ex: 40"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Adresse IP *</label>
+            <input id="i-ip" type="text" placeholder="ex: 192.168.40.1"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+        <div>
+            <label style="color:#666; font-size:0.8rem;">Masque</label>
+            <input id="i-masque" type="text" placeholder="255.255.255.0"
+                style="width:100%; padding:8px; background:#0f1117; border:1px solid #2a2d3e;
+                border-radius:6px; color:#fff; margin-top:4px;">
+        </div>
+    </div>
+    <div style="margin-top:1rem; display:flex; gap:8px;">
+        <button onclick="soumettreInterface()" style="background:#00ff88; color:#000;
+            border:none; padding:8px 20px; border-radius:6px; cursor:pointer; font-weight:600;">
+            ✅ Créer l'interface
+        </button>
+        <button onclick="toggleFormInterface()" style="background:#2a2d3e; color:#fff;
+            border:none; padding:8px 20px; border-radius:6px; cursor:pointer;">
+            Annuler
+        </button>
+    </div>
+    <div id="interface-message" style="margin-top:8px; font-size:0.85rem;"></div>
+</div>
+
+<!-- Tableau interfaces -->
+<div class="table-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3>🔌 Sous-interfaces VLAN</h3>
+        <button onclick="toggleFormInterface()" style="background:#00b4d8; color:#fff;
+            border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:0.85rem;">
+            ➕ Nouvelle sous-interface
+        </button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>IP</th>
+                <th>VLAN ID</th>
+                <th>Statut</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="vlan-table"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ─── Formulaires toggle ───────────────────────────────
+function toggleFormRegle() {
+    const f = document.getElementById('form-nouvelle-regle');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+function toggleFormInterface() {
+    const f = document.getElementById('form-nouvelle-interface');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+
+// ─── Créer règle firewall ─────────────────────────────
+async function soumettreRegle() {
+    const msg = document.getElementById('regle-message');
+    const payload = {
+        nom      : document.getElementById('f-nom').value,
+        src_intf : document.getElementById('f-src-intf').value,
+        dst_intf : document.getElementById('f-dst-intf').value,
+        src_addr : document.getElementById('f-src-addr').value || 'all',
+        dst_addr : document.getElementById('f-dst-addr').value || 'all',
+        service  : document.getElementById('f-service').value  || 'ALL',
+        action   : document.getElementById('f-action').value,
+        nat      : document.getElementById('f-nat').value,
+    };
+
+    if (!payload.nom || !payload.src_intf || !payload.dst_intf) {
+        msg.innerHTML = '<span style="color:#ff4757">❌ Nom, interface source et destination sont obligatoires</span>';
+        return;
+    }
+
+    msg.innerHTML = '<span style="color:#ffa502">⏳ Création en cours...</span>';
+
+    try {
+        const res  = await fetch('/api/firewall/politiques', {
+            method  : 'POST',
+            headers : {'Content-Type': 'application/json'},
+            body    : JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (data.status === 'success' || data.http_status === 200) {
+            msg.innerHTML = '<span style="color:#00ff88">✅ Règle créée avec succès !</span>';
+            setTimeout(() => { toggleFormRegle(); updateFirewall(); }, 1500);
+        } else {
+            msg.innerHTML = `<span style="color:#ff4757">❌ Erreur : ${JSON.stringify(data)}</span>`;
+        }
+    } catch(e) {
+        msg.innerHTML = `<span style="color:#ff4757">❌ Erreur réseau : ${e}</span>`;
+    }
+}
+
+// ─── Toggle règle ON/OFF ──────────────────────────────
+async function toggleRegle(id, activer) {
+    await fetch(`/api/firewall/politiques/${id}/toggle`, {
+        method  : 'PUT',
+        headers : {'Content-Type': 'application/json'},
+        body    : JSON.stringify({activer}),
+    });
+    updateFirewall();
+}
+
+// ─── Supprimer règle ──────────────────────────────────
+async function supprimerRegle(id, nom) {
+    if (!confirm(`Supprimer la règle "${nom}" ? Cette action est irréversible.`)) return;
+    await fetch(`/api/firewall/politiques/${id}`, { method: 'DELETE' });
+    updateFirewall();
+}
+
+// ─── Créer sous-interface ─────────────────────────────
+async function soumettreInterface() {
+    const msg = document.getElementById('interface-message');
+    const payload = {
+        nom    : document.getElementById('i-nom').value,
+        parent : document.getElementById('i-parent').value,
+        vlan_id: document.getElementById('i-vlan').value,
+        ip     : document.getElementById('i-ip').value,
+        masque : document.getElementById('i-masque').value || '255.255.255.0',
+    };
+
+    if (!payload.nom || !payload.parent || !payload.vlan_id || !payload.ip) {
+        msg.innerHTML = '<span style="color:#ff4757">❌ Tous les champs obligatoires doivent être remplis</span>';
+        return;
+    }
+
+    msg.innerHTML = '<span style="color:#ffa502">⏳ Création en cours...</span>';
+
+    try {
+        const res  = await fetch('/api/interfaces/creer', {
+            method  : 'POST',
+            headers : {'Content-Type': 'application/json'},
+            body    : JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (data.status === 'success' || data.http_status === 200) {
+            msg.innerHTML = '<span style="color:#00ff88">✅ Sous-interface créée avec succès !</span>';
+            setTimeout(() => { toggleFormInterface(); updateVlans(); }, 1500);
+        } else {
+            msg.innerHTML = `<span style="color:#ff4757">❌ Erreur : ${JSON.stringify(data)}</span>`;
+        }
+    } catch(e) {
+        msg.innerHTML = `<span style="color:#ff4757">❌ Erreur réseau : ${e}</span>`;
+    }
+}
+
+// ─── Toggle interface ON/OFF ──────────────────────────
+async function toggleIface(nom, activer) {
+    await fetch(`/api/interfaces/${nom}/toggle`, {
+        method  : 'PUT',
+        headers : {'Content-Type': 'application/json'},
+        body    : JSON.stringify({activer}),
+    });
+    updateVlans();
+}
+
+// ─── Supprimer sous-interface ─────────────────────────
+async function supprimerIface(nom) {
+    if (!confirm(`Supprimer la sous-interface "${nom}" ? Cette action est irréversible.`)) return;
+    await fetch(`/api/interfaces/${nom}`, { method: 'DELETE' });
+    updateVlans();
+}
+
+// ─── Charger les règles firewall ──────────────────────
+async function updateFirewall() {
+    const res  = await fetch('/api/firewall/politiques');
+    const data = await res.json();
+
+    let allow = 0, deny = 0, nat = 0;
+    const tbody = document.getElementById('firewall-table');
+    tbody.innerHTML = '';
+
+    data.forEach(p => {
+        if (p.action === 'accept') allow++; else deny++;
+        if (p.nat === 'enable') nat++;
+
+        const action  = p.action === 'accept'
+            ? '<span class="badge-allow">✅ ALLOW</span>'
+            : '<span class="badge-deny">❌ DENY</span>';
+        const statut  = p.statut === 'enable'
+            ? '<span class="badge-up">● Actif</span>'
+            : '<span class="badge-down">● Inactif</span>';
+        const btnToggle = p.statut === 'enable'
+            ? `<button onclick="toggleRegle(${p.id}, false)"
+                style="background:#ffa502; color:#000; border:none; padding:3px 10px;
+                border-radius:4px; cursor:pointer; font-size:0.75rem;">⏸ OFF</button>`
+            : `<button onclick="toggleRegle(${p.id}, true)"
+                style="background:#00ff88; color:#000; border:none; padding:3px 10px;
+                border-radius:4px; cursor:pointer; font-size:0.75rem;">▶ ON</button>`;
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${p.id}</strong></td>
+                <td>${p.nom}</td>
+                <td>${p.src_intf.join(', ')}</td>
+                <td>${p.dst_intf.join(', ')}</td>
+                <td>${action}</td>
+                <td>${p.nat === 'enable' ? '✅' : '❌'}</td>
+                <td>${statut}</td>
+                <td style="display:flex; gap:4px;">
+                    ${btnToggle}
+                    <button onclick="supprimerRegle(${p.id}, '${p.nom}')"
+                        style="background:#ff4757; color:#fff; border:none; padding:3px 10px;
+                        border-radius:4px; cursor:pointer; font-size:0.75rem;">🗑️</button>
+                </td>
+            </tr>`;
+    });
+
+    document.getElementById('count-allow').textContent = allow;
+    document.getElementById('count-deny').textContent  = deny;
+    document.getElementById('count-nat').textContent   = nat;
+    document.getElementById('count-total').textContent = data.length;
+}
+
+// ─── Charger les VLANs ───────────────────────────────
+async function updateVlans() {
+    const res  = await fetch('/api/interfaces');
+    const data = await res.json();
+    const vlans = data.filter(i => i.type === 'vlan');
+
+    const tbody = document.getElementById('vlan-table');
+    tbody.innerHTML = '';
+
+    vlans.forEach(v => {
+        const statut = v.statut === 'UP'
+            ? '<span class="badge-up">● UP</span>'
+            : '<span class="badge-down">● DOWN</span>';
+        const btnToggle = v.statut === 'UP'
+            ? `<button onclick="toggleIface('${v.nom}', false)"
+                style="background:#ffa502; color:#000; border:none; padding:3px 10px;
+                border-radius:4px; cursor:pointer; font-size:0.75rem;">⏸ OFF</button>`
+            : `<button onclick="toggleIface('${v.nom}', true)"
+                style="background:#00ff88; color:#000; border:none; padding:3px 10px;
+                border-radius:4px; cursor:pointer; font-size:0.75rem;">▶ ON</button>`;
+
+        tbody.innerHTML += `
+            <tr>
+                <td><strong>${v.nom}</strong></td>
+                <td>${v.ip}</td>
+                <td>${v.vlan_id || '--'}</td>
+                <td>${statut}</td>
+                <td style="display:flex; gap:4px;">
+                    ${btnToggle}
+                    <button onclick="supprimerIface('${v.nom}')"
+                        style="background:#ff4757; color:#fff; border:none; padding:3px 10px;
+                        border-radius:4px; cursor:pointer; font-size:0.75rem;">🗑️</button>
+                </td>
+            </tr>`;
+    });
+}
+
+updateFirewall();
+updateVlans();
+setInterval(updateFirewall, 15000);
+setInterval(updateVlans, 15000);
+</script>
+{% endblock %}

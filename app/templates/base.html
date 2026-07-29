@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FortiGate Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>🔥 FortiGate</h2>
+            <p>Manager</p>
+        </div>
+        <nav>
+            <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+                📊 Dashboard
+            </a>
+            <a href="/interfaces" class="nav-link {% if request.path == '/interfaces' %}active{% endif %}">
+                🔌 Interfaces
+            </a>
+            <a href="/sessions" class="nav-link {% if request.path == '/sessions' %}active{% endif %}">
+                🌐 Sessions
+            </a>
+            <a href="/firewall" class="nav-link {% if request.path == '/firewall' %}active{% endif %}">
+                🛡️ Firewall
+            </a>
+            <a href="/logs" class="nav-link {% if request.path == '/logs' %}active{% endif %}">
+                📋 Logs
+            </a>
+            <a href="/alertes" class="nav-link {% if request.path == '/alertes' %}active{% endif %}">
+                ⚠️ Alertes
+            </a>
+        </nav>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="main-content">
+        <div class="topbar">
+            <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+            <div class="topbar-right">
+                <a href="/alertes" style="text-decoration:none;">
+                    <span id="alerte-badge" style="display:none;
+                        background:#ff4757; color:#fff; padding:3px 10px;
+                        border-radius:12px; font-size:0.8rem; margin-right:8px;
+                        cursor:pointer;">
+                        ⚠️ <span id="alerte-count">0</span> alerte(s)
+                    </span>
+                </a>
+                <span class="status-dot"></span>
+                <span id="fortigate-hostname">FortiGate-VM64-KVM</span>
+                <span id="last-update">--:--:--</span>
+            </div>
+        </div>
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

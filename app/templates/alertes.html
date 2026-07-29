@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Alertes — FortiGate Manager{% endblock %}
+{% block page_title %}⚠️ Alertes{% endblock %}
+
+{% block content %}
+
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">🔴</div>
+        <div class="card-title">Alertes actives</div>
+        <div class="card-value" id="count-actives">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">📋</div>
+        <div class="card-title">Total historique</div>
+        <div class="card-value" id="count-historique">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🕐</div>
+        <div class="card-title">Dernière vérification</div>
+        <div class="card-value" id="last-check" style="font-size:1rem">--</div>
+    </div>
+</div>
+
+<!-- Alertes actives -->
+<div class="table-card">
+    <h3>🔴 Alertes actives</h3>
+    <div id="alertes-actives-container">
+        <p style="color:#666; font-size:0.9rem;">Chargement...</p>
+    </div>
+</div>
+
+<!-- Historique -->
+<div class="table-card">
+    <h3>📋 Historique des alertes</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Heure</th>
+                <th>Type</th>
+                <th>Interface</th>
+                <th>IP</th>
+                <th>Message</th>
+                <th>Niveau</th>
+            </tr>
+        </thead>
+        <tbody id="historique-table"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function updateAlertes() {
+    document.getElementById('last-check').textContent =
+        new Date().toLocaleTimeString('fr-FR');
+
+    // Alertes actives
+    const res1  = await fetch('/api/alertes');
+    const actives = await res1.json();
+    document.getElementById('count-actives').textContent = actives.length;
+
+    const container = document.getElementById('alertes-actives-container');
+    if (actives.length === 0) {
+        container.innerHTML = `
+            <div style="background:#1a2e1a; border:1px solid #00ff88;
+                border-radius:8px; padding:1rem; color:#00ff88; font-size:0.9rem;">
+                ✅ Aucune alerte active — toutes les interfaces sont UP
+            </div>`;
+    } else {
+        container.innerHTML = actives.map(a => `
+            <div style="background:#2e1a1a; border:1px solid #ff4757;
+                border-radius:8px; padding:1rem; margin-bottom:8px;
+                display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <span style="color:#ff4757; font-weight:600; font-size:1rem;">
+                        ⚠️ ${a.message}
+                    </span><br>
+                    <span style="color:#666; font-size:0.8rem; margin-top:4px; display:block;">
+                        Détecté à : ${a.heure}
+                    </span>
+                </div>
+                <span style="background:#ff4757; color:#fff; padding:4px 12px;
+                    border-radius:12px; font-size:0.8rem; font-weight:500;">
+                    ${a.niveau.toUpperCase()}
+                </span>
+            </div>`).join('');
+    }
+
+    // Historique
+    const res2 = await fetch('/api/alertes/historique');
+    const historique = await res2.json();
+    document.getElementById('count-historique').textContent = historique.length;
+
+    const tbody = document.getElementById('historique-table');
+    tbody.innerHTML = '';
+
+    if (historique.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="6" style="color:#666; text-align:center; padding:1rem;">
+                Aucune alerte dans l'historique
+            </td></tr>`;
+    } else {
+        historique.forEach(a => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${a.heure}</td>
+                    <td><span style="color:#ff4757">${a.type}</span></td>
+                    <td><strong>${a.interface}</strong></td>
+                    <td>${a.ip}</td>
+                    <td>${a.message}</td>
+                    <td><span style="background:#ff4757; color:#fff;
+                        padding:2px 8px; border-radius:8px; font-size:0.75rem;">
+                        ${a.niveau}</span>
+                    </td>
+                </tr>`;
+        });
+    }
+}
+
+updateAlertes();
+setInterval(updateAlertes, 10000);
+</script>
+{% endblock %}

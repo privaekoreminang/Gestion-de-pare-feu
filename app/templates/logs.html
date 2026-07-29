@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Logs — FortiGate Manager{% endblock %}
+{% block page_title %}📋 Journaux FortiGate{% endblock %}
+
+{% block content %}
+
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">📥</div>
+        <div class="card-title">Logs trafic</div>
+        <div class="card-value" id="count-trafic">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">⚙️</div>
+        <div class="card-title">Logs événements</div>
+        <div class="card-value" id="count-events">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🕐</div>
+        <div class="card-title">Dernière mise à jour</div>
+        <div class="card-value" id="last-log-update" style="font-size:1rem">--</div>
+    </div>
+</div>
+
+<!-- Logs trafic -->
+<div class="table-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h3>🚦 Logs de trafic</h3>
+        <button onclick="refreshLogs()" style="
+            background:#ff6b35; color:#fff; border:none;
+            padding:6px 16px; border-radius:6px; cursor:pointer; font-size:0.85rem;">
+            🔄 Actualiser
+        </button>
+    </div>
+    <div id="logs-trafic" style="
+        background:#0f1117; border-radius:8px; padding:1rem;
+        font-family:monospace; font-size:0.78rem; color:#00ff88;
+        max-height:250px; overflow-y:auto; white-space:pre-wrap;
+        border:1px solid #2a2d3e;">
+        Chargement...
+    </div>
+</div>
+
+<!-- Logs événements -->
+<div class="table-card">
+    <h3>⚙️ Logs d'événements système</h3>
+    <div id="logs-events" style="
+        background:#0f1117; border-radius:8px; padding:1rem;
+        font-family:monospace; font-size:0.78rem; color:#00b4d8;
+        max-height:250px; overflow-y:auto; white-space:pre-wrap;
+        border:1px solid #2a2d3e;">
+        Chargement...
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function refreshLogs() {
+    document.getElementById('last-log-update').textContent =
+        new Date().toLocaleTimeString('fr-FR');
+
+    // Logs trafic
+    try {
+        const res  = await fetch('/api/logs/trafic');
+        const data = await res.json();
+        const lignes = data.lignes || [];
+        document.getElementById('count-trafic').textContent = lignes.length;
+        document.getElementById('logs-trafic').textContent  =
+            lignes.length > 0 ? lignes.join('\n') : 'Aucun log de trafic disponible';
+    } catch(e) {
+        document.getElementById('logs-trafic').textContent = 'Erreur de chargement';
+    }
+
+    // Logs événements
+    try {
+        const res  = await fetch('/api/logs/evenements');
+        const data = await res.json();
+        const lignes = data.lignes || [];
+        document.getElementById('count-events').textContent  = lignes.length;
+        document.getElementById('logs-events').textContent   =
+            lignes.length > 0 ? lignes.join('\n') : 'Aucun log d\'événement disponible';
+    } catch(e) {
+        document.getElementById('logs-events').textContent = 'Erreur de chargement';
+    }
+}
+
+refreshLogs();
+setInterval(refreshLogs, 30000);
+</script>
+{% endblock %}

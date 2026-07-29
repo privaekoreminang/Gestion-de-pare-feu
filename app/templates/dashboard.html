@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FortiGate Manager{% endblock %}
+{% block page_title %}📊 Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Cartes métriques -->
+<div class="cards-grid">
+    <div class="card">
+        <div class="card-icon">⚡</div>
+        <div class="card-title">CPU</div>
+        <div class="card-value" id="cpu-value">--<span class="card-unit">%</span></div>
+        <div class="gauge-bar"><div class="gauge-fill low" id="cpu-bar" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🧠</div>
+        <div class="card-title">Mémoire RAM</div>
+        <div class="card-value" id="ram-value">--<span class="card-unit">%</span></div>
+        <div class="gauge-bar"><div class="gauge-fill low" id="ram-bar" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🌐</div>
+        <div class="card-title">Sessions actives</div>
+        <div class="card-value" id="sessions-value">--</div>
+    </div>
+    <div class="card">
+        <div class="card-icon">🔌</div>
+        <div class="card-title">Interfaces UP</div>
+        <div class="card-value" id="interfaces-up">--</div>
+    </div>
+</div>
+
+<!-- Graphiques -->
+<div class="charts-grid">
+    <div class="chart-card">
+        <h3>📈 CPU & Mémoire (temps réel)</h3>
+        <canvas id="chart-cpu-ram" height="120"></canvas>
+    </div>
+    <div class="chart-card">
+        <h3>🌐 Sessions actives (temps réel)</h3>
+        <canvas id="chart-sessions" height="120"></canvas>
+    </div>
+</div>
+
+<!-- Interfaces -->
+<div class="table-card">
+    <h3>🔌 État des interfaces</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Interface</th>
+                <th>IP</th>
+                <th>Type</th>
+                <th>Statut</th>
+                <th>Vitesse</th>
+                <th>RX</th>
+                <th>TX</th>
+            </tr>
+        </thead>
+        <tbody id="interfaces-table"></tbody>
+    </table>
+</div>
+
+<!-- Politiques Firewall -->
+<div class="table-card">
+    <h3>🛡️ Politiques Firewall</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nom</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Action</th>
+                <th>NAT</th>
+            </tr>
+        </thead>
+        <tbody id="firewall-table"></tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
