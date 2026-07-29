@@ -160,7 +160,9 @@ L'interface est accessible sur `http://localhost:5000`.
 ## 👤 Auteur
 
 **Priva EKORE MINANG**
-Étudiant en Licence Professionnelle Réseaux et Systèmes Numériques — INPTIC, Libreville
+Étudiant en Licence Professionnelle Réseaux, Systèmes et Cybersécurité — INPTIC
 Candidat SOC Analyst / Administrateur Réseaux (Cybastion — CCNA/CCST/CyberOps)
 
-[LinkedIn](https://linkedin.com/in/priva-ekore-minang) · [GitHub](https://github.com/privaekoreminang)
+[LinkedIn](https://www.linkedin.com/in/priva-ekore-minang-023107420?utm_source=share_via&utm_content=profile&utm_medium=member_android) 
+
+📍 Libreville, Gabon — à la recherche d'un stage académique de 3 mois
