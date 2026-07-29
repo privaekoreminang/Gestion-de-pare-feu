@@ -67,12 +67,12 @@ Firewall-manager/
 ```
 
 Deux canaux de communication avec le FortiGate :
-- **API REST FortiOS** (authentification par clé API) — lecture (monitoring) et écriture (règles, VLAN)
-- **SSH** — récupération des logs, non complètement exposés par l'API sur FortiOS 7.0.9
+- **API REST FortiOS** (authentification par clé API) : lecture (monitoring) et écriture (règles, VLAN)
+- **SSH** : récupération des logs, non complètement exposés par l'API sur FortiOS 7.0.9
 
 ## 🌐 Topologie de test (GNS3)
 
-![Topologie GNS3](screenshots/topologie-gns3.png)
+![Topologie GNS3](screenshots/topokogie-gns3.png)
 
 | Interface | Rôle | Réseau |
 |---|---|---|
