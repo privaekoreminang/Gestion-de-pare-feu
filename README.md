@@ -33,7 +33,7 @@ Développé et validé dans un environnement virtualisé **GNS3 + VMware**, sur 
 ## ✨ Fonctionnalités
 
 - **Dashboard temps réel** : CPU, RAM, sessions actives, interfaces up/down, graphiques dynamiques (Chart.js), rafraîchissement toutes les 5 secondes
-- **Interfaces & VLAN** : état, IP, trafic RX/TX par interface physique et sous-interface VLAN ; création de sous-interfaces depuis l'UI
+- **Interfaces & VLAN** : état, IP, trafic RX/TX par interface physique et sous-interface VLAN 
 - **Firewall** : consultation, création, activation/désactivation et suppression de règles de sécurité
 - **Sessions** : suivi du nombre de sessions actives et répartition du trafic par politique
 - **Logs** : récupération des journaux de trafic et d'événements via SSH (endpoints non exposés par l'API REST sur FortiOS 7.0.9)
